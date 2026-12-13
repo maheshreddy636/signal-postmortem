@@ -1,3 +1,5 @@
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parse,keepLast} from '../site/audit.mjs';
@@ -39,4 +41,20 @@ test('ledger is in input order with one line per source row and its retained pee
 test('reject unknown rules and nonfinite limits',()=>{
   assert.throws(()=>compare(server,'constructor'));
   assert.throws(()=>compare(server,'raw',Infinity));
+});
+
+test('CLI threshold reports and decision ledgers use the same source lines as the browser',()=>{
+  const rows=parse(readFileSync('test/example.csv','utf8'));
+  const cli=(...args)=>spawnSync(process.execPath,['cli.mjs','test/example.csv',...args],{encoding:'utf8'});
+  for(const rule of ['raw','first','last','peak','safe']){
+    const args=['--rule',rule,'--threshold','18'];
+    const view=compare(rows,rule,18);
+    assert.deepEqual(JSON.parse(cli(...args).stdout).comparison,view.summary);
+    assert.equal(cli(...args,'--ledger').stdout,ledger(rows,view));
+  }
+  for (const args of [['--rule','other'],['--threshold',''],['--threshold','NaN']]){
+    const run=cli(...args);
+    assert.equal(run.status,1);
+    assert.equal(run.stdout,'');
+  }
 });

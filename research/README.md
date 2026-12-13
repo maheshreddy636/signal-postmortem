@@ -4,12 +4,27 @@ In seven public time series, a keep-last deduplication rule would remove **23 of
 
 [Inspect the server example](https://maheshreddy636.github.io/signal/#server) · [Inspect the machine example](https://maheshreddy636.github.io/signal/#machine) · [Results as JSON](results.json)
 
+## Which rule preserves the peak?
+
+In a monitoring pipeline, an alert can depend on whether **any** measurement at a given time meets a threshold. For each file, group the original measurements by timestamp, then compare each maximum with the maximum remaining at that time. When the maximum falls, there is at least one cutoff for which a previously qualifying time would disappear. This measures sensitivity to the rule. Actual missed alerts depend on the deployed threshold.
+
+| Rule | Rows kept | Rows discarded | Times with a lower peak |
+| --- | ---: | ---: | ---: |
+| Keep first | 69,538 | 23 | 5 |
+| Keep last | 69,538 | 23 | 8 |
+| Keep peak | 69,538 | 23 | 0 |
+| Keep conflicts | 69,561 | 0 | 0 |
+
+**Keep peak** preserves every maximum by construction. It still discards 23 observations, which can change averages and obscure the spread. **Keep conflicts** kept all rows here because no repeated group was unanimous. A different dataset with exact repeats could shrink under this rule. Sorting can hide reversals under any of the four rules.
+
+The [machine-readable comparison](policies.json) is independently checked by the JavaScript and Python commands below. Groups never span files.
+
 ## Two failure modes
 
 - **One time, twelve readings.** In the [EC2 file, lines 558–569](https://github.com/numenta/NAB/blob/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/data/realKnownCause/ec2_request_latency_system_failure.csv#L558-L569), all 12 values at 03:00 on 9 March 2014 are different. They range from 42.368 to 47.09. The last observation is the largest. Keeping it hides the spread.
 - **An hour appears twice.** In the [machine file, lines 10139–10162](https://github.com/numenta/NAB/blob/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/data/realKnownCause/machine_temperature_system_failure.csv#L10139-L10162), a sequence advances from 02:00 to 02:55 on 7 January 2014 and repeats with different values. Sorting hides the 55-minute reversal between lines 10150 and 10151. Deduplication would drop an entire pass.
 
-The earlier [NAB discussion #376](https://github.com/numenta/NAB/issues/376) documents the machine timestamps. This audit measures the effect of a specific cleaning rule across the full realKnownCause directory. It includes a [proposed documentation change](timestamp-notes.patch) for both files. No changes to the benchmark data are proposed.
+The earlier [NAB discussion #376](https://github.com/numenta/NAB/issues/376) documents the machine timestamps. This audit measures the effect of a specific cleaning rule across the full realKnownCause directory. It includes a [draft documentation PR](https://github.com/numenta/NAB/pull/415) for both files. No changes to the benchmark data are proposed.
 
 ## Counts in input order
 

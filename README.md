@@ -8,7 +8,7 @@ Twelve different server readings have the same timestamp. A table keyed by time 
 2. Set the threshold to 47. Six of 44 readings meet it. **Keep first** retains three, **Keep last** retains four, and **Keep conflicts** preserves all six. Each one-row rule leaves 33 rows.
 3. Switch to [machine temperature](https://signal-postmortem.flowingaudio64.chatgpt.site/#machine) and inspect the 55-minute reversal. The evidence table retains original line numbers in both views.
 
-The [full audit](research/README.md) covers 69,561 public readings. Two files contain 13 repeated timestamps. Keeping each final value would discard 23 different readings. Python independently checks the JavaScript results.
+The [full audit](research/README.md) covers 69,561 public readings. Two files contain 13 repeated timestamps. Keeping each final value would discard 23 different readings. Keeping the first reading lowers the peak at five timestamps. Keeping the last lowers it at eight. [Compare all four rules](research/README.md#which-rule-preserves-the-peak) using independently checked JavaScript and Python results.
 
 ## Audit a decision
 
@@ -29,8 +29,12 @@ The browser and command line share [one analysis module](site/audit.mjs). No run
 ```sh
 node cli.mjs test/example.csv
 node cli.mjs readings.csv --time logged_at --value temperature --interval-ms 60000 > report.json
+node cli.mjs readings.csv --rule peak --threshold 47
+node cli.mjs readings.csv --rule safe --threshold 47 --ledger > decisions.csv
 node --test
 ```
+
+Use `--rule raw|first|last|peak|safe` to select the original order or a cleanup preview. The `safe` option corresponds to **Keep conflicts**. A threshold without a rule uses the original order. With no new flags the original JSON format is unchanged. The ledger goes to standard output and can contain sensitive readings. Choose a new filename for redirection.
 
 To run the browser tool locally, use `python3 -m http.server 8000 --bind 127.0.0.1 --directory site` and open [localhost](http://127.0.0.1:8000/). In the browser, choose **Open CSV** to map headers. The JSON report can contain values from your file. Review it before sharing.
 

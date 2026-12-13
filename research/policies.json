@@ -1,0 +1,22 @@
+{
+  "first": {
+    "rowsKept": 69538,
+    "rowsDropped": 23,
+    "loweredPeaks": 5
+  },
+  "last": {
+    "rowsKept": 69538,
+    "rowsDropped": 23,
+    "loweredPeaks": 8
+  },
+  "peak": {
+    "rowsKept": 69538,
+    "rowsDropped": 23,
+    "loweredPeaks": 0
+  },
+  "safe": {
+    "rowsKept": 69561,
+    "rowsDropped": 0,
+    "loweredPeaks": 0
+  }
+}
