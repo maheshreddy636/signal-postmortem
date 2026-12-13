@@ -1,18 +1,30 @@
 # Signal Postmortem
 
-[Try the browser tool](https://maheshreddy636.github.io/signal/) · [Read the seven-file audit](research/) · [Run the tests](../../actions)
+[Try the browser tool](https://signal-postmortem.flowingaudio64.chatgpt.site/) · [Read the seven-file audit](research/) · [Run the tests](../../actions)
 
 Twelve different server readings have the same timestamp. A table keyed by time would keep just one. Signal Postmortem shows which lines would disappear before you change the file.
 
-1. Open the [server excerpt](https://maheshreddy636.github.io/signal/#server) and inspect lines 558–569.
-2. Choose **Sort & keep last**. The example shrinks from 44 rows to 33.
-3. Switch to [machine temperature](https://maheshreddy636.github.io/signal/#machine) and inspect the 55-minute reversal. The evidence table retains original line numbers in both views.
+1. Open the [server excerpt](https://signal-postmortem.flowingaudio64.chatgpt.site/#server) and inspect lines 558–569.
+2. Set the threshold to 47. Six of 44 readings meet it. **Keep first** retains three, **Keep last** retains four, and **Keep conflicts** preserves all six. Each one-row rule leaves 33 rows.
+3. Switch to [machine temperature](https://signal-postmortem.flowingaudio64.chatgpt.site/#machine) and inspect the 55-minute reversal. The evidence table retains original line numbers in both views.
 
 The [full audit](research/README.md) covers 69,561 public readings. Two files contain 13 repeated timestamps. Keeping each final value would discard 23 different readings. Python independently checks the JavaScript results.
 
+## Audit a decision
+
+**Keep first**, **Keep last** and **Keep peak** choose a single source row per timestamp. Peak ignores missing measurements and takes the first tied maximum. For an all-missing group it takes the first row. **Keep conflicts** collapses a group only if all values agree, including missing values. The original order is available throughout. All cleanup previews sort their output by time.
+
+**Decision CSV** records every source line, its group size, retain/drop decision and corresponding retained line. The JSON export pairs an overall comparison with the original file’s findings. The threshold is inclusive and counts individual readings. It does not estimate incident counts or determine which observation is correct.
+
+## Public pilot
+
+After comparing a rule, testers can report whether it helped them decide, left the choice unclear, or lacked a feature. [Live response totals](https://signal-postmortem.flowingaudio64.chatgpt.site/api/feedback) count voluntary submissions. Useful responses divided by total responses is the helpfulness rate when the total is positive. The own-file count is a self-selected subset. These figures cannot establish unique users, time saved or causality.
+
+CSV processing happens in the browser. The [feedback handler](feedback/api.mjs) only accepts a fixed verdict, sample or own-file category, and a random receipt. The [database](feedback/schema.sql) adds the UTC day. A stored receipt prevents double counting retries and a local flag suppresses further prompts in the same browser. Clearing local data or using another device permits another response. No sign-in or analytics script is required. The [static edition](https://maheshreddy636.github.io/signal/) runs without the feedback service.
+
 ## Run on your own data
 
-The browser and command line share [one analysis module](site/audit.mjs). No dependencies, server uploads or API keys. Use Node.js 20+ for the CLI and tests.
+The browser and command line share [one analysis module](site/audit.mjs). No runtime dependencies, log uploads or API keys. Use Node.js 20+ for the CLI and Node.js 24 for the full test suite including the in-memory SQLite checks.
 
 ```sh
 node cli.mjs test/example.csv

@@ -1,17 +1,23 @@
-import {parse, audit, keepLast, report} from './audit.mjs';
+import {parse, audit, report} from './audit.mjs';
 import {cases} from './cases.mjs';
 
+import {compare, ledger, rules} from './compare.mjs';
+import {setupFeedback} from './feedback.mjs';
+
+const feedback=setupFeedback();
+let rule='raw', view, source;
 const $ = id => document.getElementById(id);
 const put = (id,text) => $(id).textContent=text;
 const names = {repeat:'Repeated time',rewind:'Clock reversal',gap:'Gap',missing:'Missing value',spike:'Spike',flatline:'Flatline'};
 const size=5, fmt=n=>n.toLocaleString('en-US');
 const pressed = (el,on) => el.setAttribute('aria-pressed',on);
-let samples, sorted, events, stats, retained, selected, shown, page, cleaned, options;
+let samples, events, stats, selected, shown, page, options;
 
 function load(rows,opts={},key=null) {
   const result=audit(rows,opts);
-  samples=rows; options=opts; sorted=keepLast(rows);
-  retained=new Set(sorted.map(s=>s.row));
+  samples=rows; options=opts; source=key;
+  $('limit').value=key==='server'?'47':'';
+  rule='raw'; updateRule(); feedback(null);
   ({events,stats}=result);
   document.querySelectorAll('[data-key]').forEach(b=>pressed(b,b.dataset.key===key));
   if (key) {
@@ -24,7 +30,7 @@ function load(rows,opts={},key=null) {
     history.replaceState(null,'',location.pathname);
   }
   for(const [k,v] of Object.entries({rows:stats.rows,groups:stats.repeats,lost:stats.discarded,back:stats.rewinds})) put(k,fmt(v));
-  cleaned=false;
+
   $('filter').replaceChildren(new Option('All findings ('+events.length+')',''));
   for (const [k,v] of Object.entries(names)) {
     const n=events.filter(e=>e.type===k).length;
@@ -56,11 +62,30 @@ function showPage(n, item) {
   render();
 }
 
+function updateRule(){
+  const n=$('limit').valueAsNumber;
+  view=compare(samples,rule,Number.isFinite(n)?n:null);
+  document.querySelectorAll('[data-rule]').forEach(b=>pressed(b,rule===b.dataset.rule));
+  const {removed,before,after,limit,different}=view.summary;
+  put('decision',rules[rule]);
+  put('mode',fmt(view.output.length)+' rows · '+fmt(removed)+' removed');
+  put('impact',limit===null ? fmt(different)+' removed readings differ from the retained value' :
+    'Readings ≥ '+limit+'  ·  '+fmt(before)+' → '+fmt(after));
+}
+
 function render() {
-  pressed($('raw'),!cleaned); pressed($('clean'),cleaned);
   const e=selected;
   put('event',e?names[e.type]+' · line '+samples[e.from].row:'No findings');
-  put('why',e?e.detail:'No rows matched the current checks. The first few readings are shown below.');
+  let detail=e?.detail;
+  if(e?.type==='repeat'){
+    const kept=e.indices.filter(i=>view.byRow.get(samples[i].row).keep);
+    const hint=kept.length===1?'Line '+samples[kept[0]].row+' remains.':'All readings remain.';
+    const count=e.indices.filter(i=>view.byRow.get(samples[i].row).above).length;
+    const chosen=kept.filter(i=>view.byRow.get(samples[i].row).above).length;
+    detail=e.indices.length+' rows share this time. '+hint+(view.summary.limit===null?'':
+      ' At or above '+view.summary.limit+' in this group, '+chosen+' of '+count+' remain.');
+  }
+  put('why',e?detail:'No rows matched the current checks. The first few readings are shown below.');
   const from=e?.from??0, to=e?.to??Math.min(samples.length-1,5);
   const ids=e?.indices??Array.from({length:to-from+1},(_,i)=>i+from);
   const truncated=ids.length>60;
@@ -68,9 +93,9 @@ function render() {
   const body=$('proof');
   body.replaceChildren();
   for(const i of truncated?[...ids.slice(0,30),...ids.slice(-30)]:ids){
-    const {row,label,value}=samples[i], keep=retained.has(row);
+    const {row,label,value}=samples[i], {keep,peer}=view.byRow.get(row);
     const tr=body.insertRow();
-    for(const valueText of [row,label,value??'Missing',keep?'Keep':'Drop']) tr.insertCell().textContent=valueText;
+    for(const valueText of [row,label,value??'Missing',keep?'Keep':'Drop → L'+peer]) tr.insertCell().textContent=valueText;
     tr.lastChild.className=keep?'keep':'drop';
   }
   body.closest('.table').scrollTop=0;
@@ -87,9 +112,9 @@ function plot(){
     if(label!==undefined) shape.textContent=label;
     svg.append(shape);return shape;
   };
-  const data=cleaned?sorted:samples;
+  const data=view.output;
   const focus=selected?samples[selected.from]:samples[0];
-  const idx=cleaned?data.findIndex(s=>s.time===focus.time):selected?.from??0;
+  const idx=rule!=='raw'?data.findIndex(s=>s.time===focus.time):selected?.from??0;
   const start=Math.max(0,Math.min(idx-28,data.length-80));
   const window=data.slice(start,start+80);
   const values=window.map(d=>d.value).filter(v=>v!==null);
@@ -104,6 +129,9 @@ function plot(){
     el('line',{x1:left,x2:right,y1:yy,y2:yy,stroke:'#333b46'});
     el('text',{x:left-9,y:yy+4,'text-anchor':'end'},nfmt(v));
   }
+  const {limit}=view.summary;
+  if(limit!==null && limit>=lo && limit<=hi)
+    el('line',{x1:left,x2:right,y1:y(limit),y2:y(limit),stroke:'#80e4c7','stroke-dasharray':'5 5'});
   const indices=selected?.indices ? new Set(selected.indices) : null;
   let path='',connected=false;
   window.forEach(({row,value},i)=>{
@@ -122,10 +150,9 @@ function plot(){
   });
   const line=el('path',{d:path,fill:'none',stroke:'#95c2fc','stroke-width':1.7});
   svg.prepend(line);
-  put('mode',fmt(data.length)+' rows · '+(cleaned?fmt(stats.discarded)+' removed':'original order'));
   put('caption',(window.length<data.length?'Showing '+window.length+' nearby readings. ':'')+
-    'Horizontal position follows row order in this view. '+(selected?'Orange marks the selected evidence. ':'')+
-    (cleaned?'The original file is unchanged.':'L refers to the source line.'));
+    (source==='server' && rule==='raw' && limit===47?'Try Keep first, then Keep last. Which keeps more readings at 47 or above? ':'' )+
+    (selected?'Orange marks selected lines. ':'')+'L refers to the source line.');
 }
 function sample(key) {
   const c=cases[key];
@@ -142,8 +169,12 @@ $('filter').onchange=()=>{
 };
 $('prev').onclick=()=>showPage(page-1);
 $('next').onclick=()=>showPage(page+1);
-$('raw').onclick=()=>{cleaned=false;render()};
-$('clean').onclick=()=>{cleaned=true;render()};
+document.querySelectorAll('[data-rule]').forEach(b=>b.onclick=()=>{
+  rule=b.dataset.rule;
+  updateRule(); render();
+  if(rule!=='raw') feedback(source?'sample':'own');
+});
+$('limit').oninput=()=>{updateRule();render()};
 $('import').onclick=()=>{put('error','');$('load').showModal()};
 $('cancel').onclick=()=>$('load').close();
 $('choose').onsubmit=async event=>{
@@ -159,12 +190,15 @@ $('choose').onsubmit=async event=>{
     $('load').close();$('file').value='';
   }catch(err){put('error',err.message)}
 };
-$('download').onclick=()=>{
+function save(name,type,data){
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(report(samples,options),null,2)],{type:'application/json'}));
-  a.download='signal-report.json';a.click();
+  a.href=URL.createObjectURL(new Blob([data],{type}));
+  a.download=name;a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
+}
+$('download').onclick=()=>save('signal-report.json','application/json',
+  JSON.stringify({...report(samples,options),comparison:view.summary},null,2));
+$('ledger').onclick=()=>save('signal-decisions.csv','text/csv',ledger(samples,view));
 new ResizeObserver(plot).observe($('chart'));
 const key=location.hash.slice(1);
 sample(Object.hasOwn(cases,key)?key:'server');

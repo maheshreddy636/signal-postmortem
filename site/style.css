@@ -68,3 +68,15 @@ dialog{width:min(94vw,500px);padding:24px;overflow:auto}
 dialog::backdrop{background:#000a}
 dialog p{margin-bottom:18px}
 @media(max-width:760px){.columns{grid-template-columns:1fr}.intro{align-items:start;flex-direction:column;margin:24px 0}.summary{grid-template-columns:1fr 1fr}.summary div{padding:10px 16px}.summary strong{font-size:1.55rem}.summary div:nth-child(-n+2){border-bottom:1px solid var(--edge)}.controls{padding:14px 12px 0}.sources button{padding:9px;font-size:.88rem}figure{padding:5px 10px 13px}#chart{height:192px}.details{padding:15px}header{height:62px;font-size:.93rem}nav{gap:14px}.name svg{width:27px}.overview{margin-top:25px}.overview button{padding:8px 10px}.summary span{font-size:.85rem}}
+.threshold{display:flex;align-items:center;gap:9px;color:var(--ink)}
+.threshold input{width:100px;padding:6px 10px;margin:0;background:#101318}
+.delta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 25px 0;font-size:.96rem}
+#impact{color:#80e4c7;font-variant-numeric:tabular-nums}
+.controls button[aria-pressed=true]{background:#95c2fc;color:#111721}
+#feedback{padding:20px 23px;border:1px solid #35495c;background:#141d26;border-radius:16px;margin-top:20px}
+#feedback h2{font-size:1.16rem;letter-spacing:-.02em}
+#feedback .overview{margin:0}
+#send{margin-top:12px}
+#feedback p,#feedback a{font-size:.88rem}
+#counts{color:var(--blue)}
+@media(max-width:760px){.delta{padding:12px 14px 0;gap:3px;flex-direction:column}#feedback{padding:16px}.controls button{padding:7px 9px}.threshold input{padding:4px 8px}.overview{gap:7px}}
