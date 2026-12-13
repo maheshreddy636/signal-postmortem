@@ -1,0 +1,72 @@
+[
+  {
+    "name": "ambient_temperature_system_failure",
+    "rows": 7267,
+    "stepMs": 3600000,
+    "repeats": 0,
+    "discarded": 0,
+    "different": 0,
+    "rewinds": 0,
+    "gaps": 10
+  },
+  {
+    "name": "cpu_utilization_asg_misconfiguration",
+    "rows": 18050,
+    "stepMs": 300000,
+    "repeats": 0,
+    "discarded": 0,
+    "different": 0,
+    "rewinds": 0,
+    "gaps": 0
+  },
+  {
+    "name": "ec2_request_latency_system_failure",
+    "rows": 4032,
+    "stepMs": 300000,
+    "repeats": 1,
+    "discarded": 11,
+    "different": 11,
+    "rewinds": 0,
+    "gaps": 2
+  },
+  {
+    "name": "machine_temperature_system_failure",
+    "rows": 22695,
+    "stepMs": 300000,
+    "repeats": 12,
+    "discarded": 12,
+    "different": 12,
+    "rewinds": 1,
+    "gaps": 0
+  },
+  {
+    "name": "nyc_taxi",
+    "rows": 10320,
+    "stepMs": 1800000,
+    "repeats": 0,
+    "discarded": 0,
+    "different": 0,
+    "rewinds": 0,
+    "gaps": 0
+  },
+  {
+    "name": "rogue_agent_key_hold",
+    "rows": 1882,
+    "stepMs": 300000,
+    "repeats": 0,
+    "discarded": 0,
+    "different": 0,
+    "rewinds": 0,
+    "gaps": 91
+  },
+  {
+    "name": "rogue_agent_key_updown",
+    "rows": 5315,
+    "stepMs": 300000,
+    "repeats": 0,
+    "discarded": 0,
+    "different": 0,
+    "rewinds": 0,
+    "gaps": 10
+  }
+]

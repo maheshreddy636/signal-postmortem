@@ -1,0 +1,23 @@
+name: Verify timestamp audit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - run: node --check site/app.mjs && node --test
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: numenta/NAB
+          ref: ea702d75cc2258d9d7dd35ca8e5e2539d71f3140
+          path: upstream
+          sparse-checkout: data/realKnownCause
+          persist-credentials: false
+      - run: node research/reproduce.mjs upstream
+      - run: python3 research/cross_check.py upstream
+      - run: git -C upstream apply --check ../research/timestamp-notes.patch

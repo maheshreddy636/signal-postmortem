@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Signal Postmortem · Mahesh Reddy</title>
+<meta name="description" content="Inspect conflicting timestamps before cleaning a sensor log. Compare the raw readings with a keep-last rule in your browser.">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><a href="https://maheshreddy636.github.io/" class="name"><svg viewBox="0 0 38 26" width="38" height="26" aria-hidden="true"><path d="M0 14H8L12 4L18 23L24 3L29 14H38" stroke="currentColor" stroke-width="3" fill="none"/></svg> Mahesh Reddy</a><nav><a href="https://github.com/maheshreddy636/signal-postmortem/tree/main/research">Study</a><a href="https://github.com/maheshreddy636/signal-postmortem">GitHub</a></nav></header>
+<main>
+<div class="intro">
+ <div><h1>Signal Postmortem<span>.</span></h1>
+ <p>What would you lose by keeping one reading per timestamp?</p></div>
+ <button class="accent" id="import">Open CSV</button>
+</div>
+<dialog id="load"><form id="choose">
+ <h2>Check a local CSV</h2>
+ <p>Choose a UTF-8 file up to 8 MiB and 100,000 readings. Processing stays in this tab. Dates use YYYY-MM-DD HH:MM:SS or ISO time with seconds.</p>
+ <label>CSV file<input type="file" accept=".csv,text/csv" required id="file"></label>
+ <label>Time column<input id="time" required value="timestamp"></label>
+ <label>Reading column<input id="value" required value="value"></label>
+ <label>Expected interval in milliseconds (optional)<input type="number" id="interval" min="1" step="1" placeholder="Use the median positive interval"></label>
+ <p role="alert" id="error"></p><div class="pair"><button id="cancel" type="button">Cancel</button><button class="accent" id="analyse">Inspect file</button></div>
+</form></dialog>
+<div class="sources"><div role="group" class="pair" aria-label="Sample excerpts">
+ <button data-key="server">Server latency</button><button data-key="machine">Machine temperature</button><button data-key="office">Office temperature</button>
+ </div><a id="origin">Source lines</a></div>
+<noscript>This page needs JavaScript to analyze the readings.</noscript>
+<section class="panel" aria-label="Readings">
+ <div class="summary">
+   <div><span>Input rows</span><strong id="rows">–</strong></div>
+   <div><span>Repeat groups</span><strong id="groups">–</strong></div>
+   <div><span>Rows at risk</span><strong id="lost">–</strong></div>
+   <div><span>Clock reversals</span><strong id="back">–</strong></div>
+ </div>
+ <div class="controls"><div class="pair" role="group" aria-label="Compare row order"><button id="raw">File order</button><button id="clean">Sort &amp; keep last</button></div><span id="mode" aria-live="polite"></span></div>
+ <figure><svg id="chart" role="img" aria-label="Readings in displayed order"></svg><figcaption id="caption"></figcaption></figure>
+</section>
+<section class="evidence"><div class="overview"><h2>Inspect the evidence</h2><button id="download">Export JSON</button></div>
+ <div class="columns">
+  <div><label for="filter">Findings in the original file</label><select id="filter"></select>
+    <div id="list"></div>
+    <div class="pair" id="pages"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+  </div>
+  <div class="details" aria-live="polite"><h3 id="event"></h3><p id="why"></p><div class="table"><table><thead><tr><th>Line</th><th>Time</th><th>Reading</th><th>Keep last</th></tr></thead><tbody id="proof"></tbody></table></div></div>
+ </div>
+</section>
+<details><summary>How the checks work</summary>
+ <p>Choose a finding to highlight its original rows. Switching views sorts by time and keeps the last input row for each timestamp. The summary and evidence always refer to the original file. The tool never writes changes back.</p>
+ <p>Gaps exceed 1.5 times the specified or median positive interval. A flatline needs five equal readings. A spike must lie beyond all six neighbouring readings and more than six scaled median absolute deviations from their median. A missing value or a break in cadence splits the window. These checks flag rows for review and cannot establish a cause.</p>
+ <p>Time without a zone is treated as a wall clock. Explicit offsets are normalized. A file cannot mix the two. The JSON includes line numbers, counts and values in descriptions. Check it before sharing.</p>
+</details>
+<footer>Examples from <a href="https://github.com/numenta/NAB/tree/ea702d75cc2258d9d7dd35ca8e5e2539d71f3140/data/realKnownCause">Numenta NAB</a> · <a href="NAB-LICENSE.txt">MIT license</a> · <a href="https://github.com/maheshreddy636/signal-postmortem/tree/main/research">Full seven-file audit</a></footer>
+</main>
+</body></html>
