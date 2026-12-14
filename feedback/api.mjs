@@ -1,8 +1,8 @@
 // No log content, free text, address, or contact details in the application database.
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-export async function feedback(request, db) {
+export async function feedback(request, db, origin = new URL(request.url).origin) {
   if (request.method==='POST') {
-    if (request.headers.get('origin')!==new URL(request.url).origin) return json({error:'origin'},403);
+    if (request.headers.get('origin')!==origin) return json({error:'origin'},403);
     if (request.headers.get('content-type')!=='application/json') return json({error:'type'},415);
     const length=Number(request.headers.get('content-length')??-1);
     if (length>192) return json({error:'size'},413);

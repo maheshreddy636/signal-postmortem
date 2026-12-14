@@ -8,7 +8,7 @@ export function setupFeedback() {
     el('counts').textContent=total===0?'No responses yet.':total+(total===1?' response · ':' responses · ')+useful+' useful · '+
       unclear+' unclear · '+missing+' missing a feature · '+own+' on personal files';
   };
-  let voted=false, receipt, task;
+  let voted=false, receipt, task, loaded=false;
   try {voted=localStorage.getItem(key)==='sent'} catch {}
   const update=()=>{
     el('send').hidden=voted || !task;
@@ -17,13 +17,19 @@ export function setupFeedback() {
   };
   update();
   async function request(options) {
-    const res=await fetch(api,{credentials:'omit',referrerPolicy:'no-referrer',...options});
+    const res=await fetch(api,{signal:AbortSignal.timeout(20000),credentials:'omit',referrerPolicy:'no-referrer',...options});
     if(!res.ok) throw Error();
     return res.json();
   }
-  request().then(result=>{if (!voted || !receipt) show(result)}).catch(()=>{
-    if(!receipt) el('counts').textContent='Response counts unavailable.';
-  });
+  function loadCounts() {
+    if(loaded) return;
+    loaded=true;
+    el('counts').textContent='Loading response counts…';
+    request().then(result=>{if(!receipt) show(result)}).catch(()=>{
+      loaded=false;
+      if(!receipt) el('counts').textContent='Counts are unavailable. You can still compare rules and export results.';
+    });
+  }
   for (const b of el('send').querySelectorAll('button')) b.onclick=async()=>{
     const buttons=el('send').querySelectorAll('button');
     buttons.forEach(x=>x.disabled=true);
@@ -38,8 +44,9 @@ export function setupFeedback() {
       update();
     } catch {
       buttons.forEach(x=>x.disabled=false);
+      el('counts').textContent='You can also suggest a change on GitHub.';
       el('prompt').textContent='Could not confirm your response. Please retry.';
     }
   };
-  return context=>{task=context;update()};
+  return context=>{task=context;update(); if(context) loadCounts()};
 }

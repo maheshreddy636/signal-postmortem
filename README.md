@@ -1,12 +1,12 @@
 # Signal Postmortem
 
-[Try the browser tool](https://signal-postmortem.flowingaudio64.chatgpt.site/) · [Read the seven-file audit](research/) · [Run the tests](../../actions)
+[Try the browser tool](https://maheshreddy636.github.io/signal/) · [Read the seven-file audit](research/) · [Run the tests](../../actions)
 
 Twelve different server readings have the same timestamp. A table keyed by time would keep just one. Signal Postmortem shows which lines would disappear before you change the file.
 
-1. Open the [server excerpt](https://signal-postmortem.flowingaudio64.chatgpt.site/#server) and inspect lines 558–569.
+1. Open the [server excerpt](https://maheshreddy636.github.io/signal/#server) and inspect lines 558–569.
 2. Set the threshold to 47. Six of 44 readings meet it. **Keep first** retains three, **Keep last** retains four, and **Keep conflicts** preserves all six. Each one-row rule leaves 33 rows.
-3. Switch to [machine temperature](https://signal-postmortem.flowingaudio64.chatgpt.site/#machine) and inspect the 55-minute reversal. The evidence table retains original line numbers in both views.
+3. Switch to [machine temperature](https://maheshreddy636.github.io/signal/#machine) and inspect the 55-minute reversal. The evidence table retains original line numbers in both views.
 
 The [full audit](research/README.md) covers 69,561 public readings. Two files contain 13 repeated timestamps. Keeping each final value would discard 23 different readings. Keeping the first reading lowers the peak at five timestamps. Keeping the last lowers it at eight. [Compare all four rules](research/README.md#which-rule-preserves-the-peak) using independently checked JavaScript and Python results.
 
@@ -16,11 +16,13 @@ The [full audit](research/README.md) covers 69,561 public readings. Two files co
 
 **Decision CSV** records every source line, its group size, retain/drop decision and corresponding retained line. The JSON export pairs an overall comparison with the original file’s findings. The threshold is inclusive and counts individual readings. It does not estimate incident counts or determine which observation is correct.
 
-## Public pilot
+## Optional feedback
 
-After comparing a rule, testers can report whether it helped them decide, left the choice unclear, or lacked a feature. [Live response totals](https://signal-postmortem.flowingaudio64.chatgpt.site/api/feedback) count voluntary submissions. Useful responses divided by total responses is the helpfulness rate when the total is positive. The own-file count is a self-selected subset. These figures cannot establish unique users, time saved or causality.
+The [live tool](https://maheshreddy636.github.io/signal/) works without a sign-in. After comparing a rule, you can say whether it helped you choose, left the decision unclear or lacked a feature. The browser sends only that choice, the sample or own-file category and a random receipt. The CSV stays on your device. Please omit private log contents from [public bug reports](https://github.com/maheshreddy636/signal-postmortem/issues/new).
 
-CSV processing happens in the browser. The [feedback handler](feedback/api.mjs) only accepts a fixed verdict, sample or own-file category, and a random receipt. The [database](feedback/schema.sql) adds the UTC day. A stored receipt prevents double counting retries and a local flag suppresses further prompts in the same browser. Clearing local data or using another device permits another response. No sign-in or analytics script is required. The [static edition](https://maheshreddy636.github.io/signal/) runs without the feedback service.
+[View response totals](https://signal-feedback-production.up.railway.app/api/feedback). Each receipt counts once. A local flag suppresses repeat prompts. Clearing browser data or switching devices allows another response, so these counts measure voluntary feedback and cannot establish unique users or time saved.
+
+The [feedback service](feedback/serve.mjs) uses Bun and SQLite on a persistent volume. The [handler](feedback/api.mjs) validates the submitted fields. The database records the UTC day. The local edition works without a feedback service. To build the standalone server file, run `node feedback/bundle.mjs > feedback-service.ts`, set `RAILWAY_VOLUME_MOUNT_PATH` to a persistent directory and run `bun feedback-service.ts`. Only the configured site origin can submit votes.
 
 ## Run on your own data
 
@@ -62,4 +64,4 @@ The spike rule needs three later rows. A missing value, nonpositive time step or
 
 Bug reports are most useful with a short synthetic CSV, the expected source lines, and the actual result. Please omit private sensor logs. For a change to the detector, add a failing case under [test](test/) and run `node --test`. The [verification job](.github/workflows/test.yml) also checks the pinned public files and the documentation patch.
 
-Built with AI assistance. The audit and test commands above make the results independently checkable. New code is available under the [MIT license](LICENSE). The sample excerpts and source context in the patch come from [Numenta NAB](https://github.com/numenta/NAB) and retain their [original license](site/NAB-LICENSE.txt).
+Run the audit and tests above to reproduce the results. New code is available under the [MIT license](LICENSE). The sample excerpts and source context in the patch come from [Numenta NAB](https://github.com/numenta/NAB) and retain their [original license](site/NAB-LICENSE.txt).
